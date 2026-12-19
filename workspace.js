@@ -21,7 +21,7 @@ function translateWorkspace(){
  const dict=new Map();pairs.forEach(([uz,rr])=>{dict.set(uz,ru?rr:uz);dict.set(rr,ru?rr:uz)});
  const root=document.querySelector('#appScreen');if(!root)return;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- nodes.forEach(n=>{let v=n.nodeValue;for(const [uz,rr] of pairs){const from=ru?uz:rr,to=ru?rr:uz;if(v.includes(from))v=v.split(from).join(to)}n.nodeValue=v});
+ nodes.forEach(n=>{let v=n.nodeValue;for(const [uz,rr] of pairs){const from=ru?uz:rr,to=ru?rr:uz;if(v.includes(from))v=v.split(from).join(to)}if(v!==n.nodeValue)n.nodeValue=v});
  root.querySelectorAll('input[placeholder]').forEach(el=>{for(const [uz,rr] of pairs){const from=ru?uz:rr,to=ru?rr:uz;if(el.placeholder.includes(from))el.placeholder=el.placeholder.split(from).join(to)}});
  root.querySelectorAll('button[data-view]').forEach(el=>{const icon=el.textContent.trim().slice(0,1);});
 }
