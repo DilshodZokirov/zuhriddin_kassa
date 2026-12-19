@@ -218,7 +218,7 @@ function saveUserTransactions(username, list) {
 
 let users = getUsers();
 // При запуске (Go Live / обновление страницы) всегда сначала открываем экран входа/регистрации
-let currentUser = null;
+let currentUser = localStorage.getItem('shop_current_user');
 let authMode = 'login';
 let transactions = [];
 let currentPeriod = 'month';
@@ -287,6 +287,7 @@ appThemeBtn.addEventListener('click', toggleTheme);
 
 function loginAs(username) {
     currentUser = username;
+    localStorage.setItem('shop_current_user', username);
     transactions = loadUserTransactions(username);
     showScreen();
     render();
@@ -299,6 +300,7 @@ function showScreen() {
         currentShopLabel.textContent = `${users[currentUser].shopName} (@${currentUser})`;
     } else {
         currentUser = null;
+        localStorage.removeItem('shop_current_user');
         authScreen.style.display = 'flex';
         appScreen.style.display = 'none';
     }
@@ -600,6 +602,7 @@ demoLoginBtn.addEventListener('click', () => {
 
 logoutBtn.addEventListener('click', () => {
     currentUser = null;
+    localStorage.removeItem('shop_current_user');
     showScreen();
 });
 
@@ -678,6 +681,8 @@ document.getElementById('clearBtn').addEventListener('click', () => {
     }
 });
 
+if (currentUser && users[currentUser]) { transactions = loadUserTransactions(currentUser); } else { currentUser = null; localStorage.removeItem('shop_current_user'); }
 applyTheme();
 showScreen();
 applyLanguage();
+window.addEventListener('kassapulse:transactions-updated', () => { if (currentUser && users[currentUser]) { transactions = loadUserTransactions(currentUser); render(); } });
