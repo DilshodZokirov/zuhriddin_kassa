@@ -35,7 +35,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let view='dashboard',cart=[];
 function showView(v){seedDemoCustomers();view=v;document.querySelectorAll('[data-view-section]').forEach(e=>e.hidden=e.dataset.viewSection!==v);document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===v));window.dispatchEvent(new CustomEvent('kassapulse:view-changed',{detail:v}));if(v==='pos'){products();cartRender();customerSelect()}if(v==='customers')customers();if(v==='reports')reports();if(v==='settings')settings();}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
-$('#kpSidebarLogout').addEventListener('click',()=>$('#logoutBtn').click());
+
 function inventory(){return read(invKey(),[]).filter(p=>p&&p.id)}
 function inventorySave(a){localStorage.setItem(invKey(),JSON.stringify(a));window.dispatchEvent(new Event('kassapulse:inventory-updated'))}
 function products(){if(!$('#kpPosProducts'))return;const q=($('#kpPosSearch').value||'').trim().toLowerCase();const a=inventory().filter(p=>[p.name,p.barcode,p.category].some(v=>String(v||'').toLowerCase().includes(q)));$('#kpPosProducts').innerHTML=a.map(p=>'<button type="button" class="kp-pos-product" data-add="'+esc(p.id)+'" '+(p.stock<1?'disabled':'')+'><strong>'+esc(p.name)+'</strong><small>'+money(p.price)+' · Qoldiq: '+p.stock+'</small></button>').join('')||'<p class="kp-empty">Tovar topilmadi. Ombor bo‘limida tovar qo‘shing.</p>'}
