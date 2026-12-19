@@ -412,6 +412,7 @@ function applyLanguage() {
     updateFormMode();
     updateHints();
     if (currentUser) render();
+    window.dispatchEvent(new Event('kassapulse:language-changed'));
 }
 
 function updateFormMode() {
