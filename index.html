@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KassaPulse — Учет магазина</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Экран входа / регистрации -->
+<div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+        <div class="auth-top">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 6H5L7.4 14.5C7.6 15.2 8.2 15.7 9 15.7H17.5C18.2 15.7 18.8 15.3 19.1 14.6L21 9H6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="9.5" cy="19.2" r="1.4" fill="currentColor"/>
+                        <circle cx="17.5" cy="19.2" r="1.4" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-name">KassaPulse</h1>
+                    <p data-i18n="authSubtitle">Вход в личный кабинет магазина</p>
+                </div>
+            </div>
+            <div class="top-toggles">
+                <button type="button" class="theme-btn" id="authThemeBtn" title="Сменить тему">🌙</button>
+                <div class="lang-switch">
+                    <button type="button" class="lang-btn active" data-lang="ru">РУС</button>
+                    <button type="button" class="lang-btn" data-lang="uz">O'ZB</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-tabs">
+            <button type="button" class="auth-tab active" data-auth-mode="login" data-i18n="tabLogin">Вход</button>
+            <button type="button" class="auth-tab" data-auth-mode="register" data-i18n="tabRegister">Регистрация</button>
+        </div>
+
+        <form id="authForm">
+            <div class="form-group">
+                <label for="authLogin" data-i18n="labelLogin">Логин магазина</label>
+                <input type="text" id="authLogin" placeholder="demo" required>
+            </div>
+
+            <div class="form-group">
+                <label for="authPassword" data-i18n="labelPassword">Пароль</label>
+                <input type="password" id="authPassword" placeholder="••••" required>
+            </div>
+
+            <div class="form-group" id="shopNameGroup" style="display:none;">
+                <label for="authShopName" data-i18n="labelShopName">Название магазина</label>
+                <input type="text" id="authShopName" placeholder="Baraka Market">
+            </div>
+
+            <div id="authError" class="auth-error"></div>
+
+            <button type="submit" class="btn-submit" id="authSubmitBtn" data-i18n="btnLogin">Войти</button>
+        </form>
+
+        <div class="demo-login-box">
+            <p><span data-i18n="demoCredsPrefix">Демо-аккаунт:</span> <b>demo</b> / <b>1234</b></p>
+            <button type="button" class="btn-demo-login" id="demoLoginBtn" data-i18n="btnDemoLogin">Войти в демо-аккаунт</button>
+        </div>
+    </div>
+</div>
+
+<!-- Основное приложение -->
+<div class="container" id="appScreen" style="display:none;">
+    <header>
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 6H5L7.4 14.5C7.6 15.2 8.2 15.7 9 15.7H17.5C18.2 15.7 18.8 15.3 19.1 14.6L21 9H6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="9.5" cy="19.2" r="1.4" fill="currentColor"/>
+                    <circle cx="17.5" cy="19.2" r="1.4" fill="currentColor"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="brand-name">KassaPulse</h1>
+                <p id="currentShopLabel">Магазин</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <label for="displayCurrency" data-i18n="reportCurrency">Валюта отчета:</label>
+            <select id="displayCurrency">
+                <option value="UZS" data-i18n="currUzsOpt">UZS (сум)</option>
+                <option value="USD">USD ($)</option>
+            </select>
+
+            <label for="usdRate">1 USD =</label>
+            <input type="text" inputmode="decimal" id="usdRate" value="12 800">
+            <span class="unit" data-i18n="sumUnit">сум</span>
+
+            <button type="button" class="theme-btn" id="appThemeBtn" title="Сменить тему">🌙</button>
+
+            <div class="lang-switch">
+                <button type="button" class="lang-btn active" data-lang="ru">РУС</button>
+                <button type="button" class="lang-btn" data-lang="uz">O'ZB</button>
+            </div>
+
+            <button type="button" class="btn-logout" id="logoutBtn" data-i18n="btnLogout">Выйти</button>
+        </div>
+    </header>
+
+    <div class="tabs" id="periodTabs">
+        <button class="tab-btn" data-period="day" data-i18n="periodDay">Сегодня</button>
+        <button class="tab-btn" data-period="week" data-i18n="periodWeek">Неделя</button>
+        <button class="tab-btn active" data-period="month" data-i18n="periodMonth">Этот месяц</button>
+        <button class="tab-btn" data-period="year" data-i18n="periodYear">Этот год</button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-title" id="profitTitle">Чистая прибыль (за месяц)</div>
+            <div class="stat-value" id="profitValue">0</div>
+            <div class="stat-sub neutral" id="profitStatus">В нуле</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-title" data-i18n="cardExpense">Потрачено на оптовый закуп</div>
+            <div class="stat-value" id="expenseValue">0</div>
+            <div class="stat-sub neutral" id="expenseCount">0 закупок</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-title" data-i18n="cardIncome">Общая выручка (продажи)</div>
+            <div class="stat-value" id="incomeValue">0</div>
+            <div class="stat-sub neutral" id="incomeCount">0 поступлений</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-title" data-i18n="cardCompare">Сравнение с прошлым месяцем</div>
+            <div class="stat-value" id="compareValue">0</div>
+            <div class="stat-sub neutral" id="compareStatus">Нет данных</div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="card">
+            <h2 data-i18n="formTitle">Добавить запись</h2>
+            <form id="txForm">
+                <div class="form-group">
+                    <label for="txType" data-i18n="labelType">Тип операции</label>
+                    <select id="txType">
+                        <option value="expense" data-i18n="optExpense">Оптовый закуп (Расход)</option>
+                        <option value="income" data-i18n="optIncome">Выручка / Продажи (Доход)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="qtyGroup">
+                    <label for="txQty" data-i18n="labelQty">Количество (штук)</label>
+                    <input type="number" id="txQty" value="1" min="1" step="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="txAmount" id="amountLabel" data-i18n="labelUnitCost">Цена за 1 шт. (почем купили)</label>
+                    <div class="row-2">
+                        <input type="text" inputmode="decimal" id="txAmount" placeholder="25 000" required>
+                        <select id="txCurrency">
+                            <option value="UZS">UZS</option>
+                            <option value="USD">USD</option>
+                        </select>
+                    </div>
+                    <div class="calc-hint" id="totalCostHint"></div>
+                </div>
+
+                <div class="form-group" id="sellPriceGroup">
+                    <label for="txSellPrice" data-i18n="labelSellPrice">Цена продажи за 1 шт. (по желанию)</label>
+                    <input type="text" inputmode="decimal" id="txSellPrice" placeholder="35 000">
+                    <div class="calc-hint" id="sellTotalHint"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="txDate" data-i18n="labelDate">Дата</label>
+                    <input type="date" id="txDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="txDesc" data-i18n="labelDesc">Товар / Комментарий (необязательно)</label>
+                    <input type="text" id="txDesc" placeholder="Сахар, напитки...">
+                </div>
+
+                <button type="submit" class="btn-submit" data-i18n="btnSave">Сохранить запись</button>
+            </form>
+
+            <div class="comparison-box" id="monthDetailBox"></div>
+        </div>
+
+        <div class="card">
+            <div class="table-header">
+                <h2 data-i18n="historyTitle">История операций</h2>
+                <div class="table-actions">
+                    <button class="btn-secondary" id="clearBtn" data-i18n="btnClear">Очистить всё</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="thDate">Дата</th>
+                            <th data-i18n="thType">Тип</th>
+                            <th data-i18n="thDesc">Описание</th>
+                            <th data-i18n="thAmount">Сумма</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="txList"></tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="empty" data-i18n="emptyState">Пока нет записей за выбранный период.</div>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
