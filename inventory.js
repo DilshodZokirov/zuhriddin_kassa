@@ -4,6 +4,43 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = n => new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:2}).format(Number(n)||0);
+  const isRu = () => (localStorage.getItem('shop_lang') || 'ru') !== 'uz';
+  const tr = (uz, ru) => isRu() ? ru : uz;
+  const invDict = {
+    '📦 Tovarlar ombori':'📦 Склад товаров','Tovarlar, narxlar va qoldiqni boshqaring.':'Управляйте товарами, ценами и остатками.',
+    'CSV eksport':'Экспорт CSV','CSV import':'Импорт CSV','Jami tovarlar':'Всего товаров','Jami qoldiq':'Общий остаток',
+    'Ombor qiymati (xarid narxida)':'Стоимость склада (по закупочной цене)','Kam qolgan tovarlar':'Мало товаров',
+    'Yangi tovar qo‘shish':'Добавить товар','Tovar nomi *':'Название товара *','Shtrix-kod':'Штрихкод','Kategoriya':'Категория',
+    'Xarid narxi *':'Закупочная цена *','Sotish narxi *':'Цена продажи *','Qoldiq *':'Остаток *',
+    'Kam qoldi chegarasi':'Порог низкого остатка','Tovarni saqlash':'Сохранить товар','Bekor qilish':'Отмена',
+    'Tovarlar ro‘yxati':'Список товаров','Tovar':'Товар','Xarid narxi':'Закупочная цена','Sotish narxi':'Цена продажи',
+    'Qoldiq':'Остаток','Holat':'Статус','Amallar':'Действия','Hozircha tovar yo‘q.':'Пока нет товаров.',
+    'Eslatma: ma’lumotlar localStorage’da saqlanadi; serverga yoki boshqa qurilmaga sinxronlanmaydi. CSV eksportdan muntazam foydalaning.':'Примечание: данные хранятся в localStorage и не синхронизируются с сервером или другими устройствами. Регулярно экспортируйте CSV.',
+    'Nom, shtrix-kod yoki kategoriya':'Название, штрихкод или категория','Kategoriyani tanlang yoki yozing':'Выберите или введите категорию',
+    'Meva va sabzavotlar':'Фрукты и овощи','Go‘sht va sut mahsulotlari':'Мясо и молочные продукты','Shirinliklar':'Сладости',
+    'Maishiy kimyo':'Бытовая химия','Shaxsiy gigiyena':'Личная гигиена','Uy-ro‘zg‘or buyumlari':'Товары для дома',
+    'Kanselyariya':'Канцелярия','Kiyim-kechak':'Одежда','Boshqa':'Другое','Oziq-ovqat':'Продукты питания','Ichimliklar':'Напитки',
+    'Kam qoldi':'Мало','Yetarli':'Достаточно','Tahrir':'Изменить','O‘chirish':'Удалить','Tovarni tahrirlash':'Редактировать товар',
+    'O‘zgarishni saqlash':'Сохранить изменения','Saqlash amalga oshmadi. Brauzer xotirasini tekshiring.':'Не удалось сохранить. Проверьте хранилище браузера.',
+    'Narxlar manfiy bo‘lmasin, qoldiq va chegara butun son bo‘lsin.':'Цены не могут быть отрицательными; остаток и порог должны быть целыми числами.',
+    'Bu shtrix-kod allaqachon mavjud.':'Этот штрихкод уже существует.','Yangi qoldiq:':'Новый остаток:',
+    'Qoldiq 0 yoki undan katta butun son bo‘lishi kerak.':'Остаток должен быть целым числом не меньше 0.',
+    'CSV fayl bo‘sh.':'CSV-файл пуст.','CSV ustunlari: name,cost,price,stock bo‘lishi shart.':'CSV должен содержать столбцы name,cost,price,stock.',
+    'Yaroqli tovar topilmadi.':'Не найдено корректных товаров.',' ta tovar import qilinsinmi?':' товаров импортировать?',
+    ' ta tovar import qilindi.':' товаров импортировано.'
+  };
+  function translateInventory(){
+    if(!isRu()) return;
+    const root=$('#kpInventoryPanel'); if(!root)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(n=>{const raw=n.nodeValue, trimmed=raw.trim();if(invDict[trimmed])n.nodeValue=raw.replace(trimmed,invDict[trimmed]);});
+    root.querySelectorAll('input[placeholder]').forEach(el=>{if(invDict[el.placeholder])el.placeholder=invDict[el.placeholder]});
+    root.querySelectorAll('option').forEach(el=>{if(invDict[el.textContent])el.textContent=invDict[el.textContent]});
+    const formTitle=$('#kpInvFormTitle');if(formTitle&&formTitle.textContent==='Tovarni tahrirlash')formTitle.textContent=invDict['Tovarni tahrirlash'];
+    const save=$('#kpInvSave');if(save&&save.textContent==='Tovarni saqlash')save.textContent=invDict['Tovarni saqlash'];
+  }
+
   const key = () => 'kassapulse_inventory_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
   let items = [], editId = null;
   const load = () => {
@@ -43,6 +80,7 @@
     window.addEventListener('kassapulse:view-changed', e => { if(e.detail==='inventory'){load();render();} });
     window.addEventListener('kassapulse:user-changed', () => { load(); render(); });
     window.addEventListener('kassapulse:inventory-updated', () => { load(); render(); });
+    window.addEventListener('kassapulse:language-changed', () => { render(); translateInventory(); });
     $('#kpInvForm').onsubmit=submit; $('#kpInvCancel').onclick=reset; $('#kpInvSearch').oninput=renderRows;
     $('#kpInvRows').onclick=actions; $('#kpInvExport').onclick=exportCSV; $('#kpInvImportBtn').onclick=()=>$('#kpInvFile').click(); $('#kpInvFile').onchange=importCSV;
   }
@@ -62,6 +100,7 @@
   function renderRows(){const q=($('#kpInvSearch')?.value||'').trim().toLowerCase(), list=items.filter(p=>[p.name,p.barcode,p.category].some(v=>String(v||'').toLowerCase().includes(q)));
     $('#kpInvRows').innerHTML=list.map(p=>{const low=p.stock<=(p.min||0);return '<tr><td><strong>'+esc(p.name)+'</strong>'+(p.barcode?'<small># '+esc(p.barcode)+'</small>':'')+'</td><td>'+esc(p.category||'—')+'</td><td>'+fmt(p.cost)+'</td><td>'+fmt(p.price)+'</td><td><strong>'+p.stock+'</strong></td><td><span class="kp-inv-badge '+(low?'low':'ok')+'">'+(low?'Kam qoldi':'Yetarli')+'</span></td><td class="kp-inv-row-actions"><button type="button" class="btn-secondary" data-action="stock" data-id="'+esc(p.id)+'">Qoldiq</button> <button type="button" class="btn-secondary" data-action="edit" data-id="'+esc(p.id)+'">Tahrir</button> <button type="button" class="btn-secondary" data-action="delete" data-id="'+esc(p.id)+'">O‘chirish</button></td></tr>';}).join('');
     $('#kpInvEmpty').hidden=list.length>0;
+    translateInventory();
   }
   function exportCSV(){const cols=['name','barcode','category','cost','price','stock','min'];const lines=[cols.join(','),...items.map(p=>cols.map(k=>'"'+String(p[k]??'').replace(/"/g,'""')+'"').join(','))];const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='kassapulse-ombor.csv';a.click();URL.revokeObjectURL(url);}
   async function importCSV(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;const lines=(await file.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);if(lines.length<2){alert('CSV fayl bo‘sh.');return;}
