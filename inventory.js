@@ -41,6 +41,7 @@
     const main=$('.kp-main',app) || app; main.append(panel);
     load(); render();
     window.addEventListener('kassapulse:view-changed', e => { if(e.detail==='inventory'){load();render();} });
+    window.addEventListener('kassapulse:user-changed', () => { load(); render(); });
     window.addEventListener('kassapulse:inventory-updated', () => { load(); render(); });
     $('#kpInvForm').onsubmit=submit; $('#kpInvCancel').onclick=reset; $('#kpInvSearch').oninput=renderRows;
     $('#kpInvRows').onclick=actions; $('#kpInvExport').onclick=exportCSV; $('#kpInvImportBtn').onclick=()=>$('#kpInvFile').click(); $('#kpInvFile').onchange=importCSV;
