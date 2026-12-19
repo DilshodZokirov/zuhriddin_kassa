@@ -90,6 +90,7 @@ function downloadReport(kind){
  else{blob=new Blob([table],{type:'application/msword;charset=utf-8'});name='kassapulse-hisobot-'+slug()+'.doc'}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
 }
+window.addEventListener('kassapulse:user-changed',()=>{seedDemoCustomers();settings();analytics()});
 window.addEventListener('kassapulse:transactions-updated',analytics);window.addEventListener('kassapulse:inventory-updated',analytics);window.addEventListener('kassapulse:view-changed',e=>{if(e.detail==='reports')analytics()});window.addEventListener('resize',()=>{if($('#kpDashboardCharts'))analytics()});document.querySelectorAll('.lang-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(analytics,0)));$('#displayCurrency')?.addEventListener('change',()=>setTimeout(analytics,0));$('#usdRate')?.addEventListener('input',()=>setTimeout(analytics,0));
 
 seedDemoCustomers();settings();setupAnalytics();showView('dashboard');analytics();
