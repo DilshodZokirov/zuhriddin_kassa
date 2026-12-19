@@ -4,14 +4,14 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = n => new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:2}).format(Number(n)||0);
-  const key = () => 'kassapulse_inventory_v1_' + ((($('#authLogin')?.value || $('#currentShopLabel')?.textContent || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_')) || 'demo');
+  const key = () => 'kassapulse_inventory_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
   let items = [], editId = null;
   const load = () => { try { const v=JSON.parse(localStorage.getItem(key())||'[]'); items=Array.isArray(v)?v:[]; } catch { items=[]; } };
   const save = () => { try { localStorage.setItem(key(),JSON.stringify(items)); } catch { alert('Saqlash amalga oshmadi. Brauzer xotirasini tekshiring.'); } };
   function init(){
     const app=$('#appScreen'); if(!app || $('#kpInventoryPanel')) return;
-    const nav=document.createElement('div'); nav.className='kp-inv-nav'; nav.innerHTML='<button type="button" class="btn-secondary" id="kpInvToggle">📦 Ombor</button><small>Faqat shu brauzerda saqlanadi</small>';
-    const panel=document.createElement('section'); panel.id='kpInventoryPanel'; panel.className='kp-inv-panel'; panel.hidden=true;
+    const nav=null;
+    const panel=document.createElement('section'); panel.id='kpInventoryPanel'; panel.className='kp-inv-panel'; panel.hidden=true; panel.dataset.viewSection='inventory';
     panel.innerHTML=`
       <div class="kp-inv-head"><div><h2>📦 Tovarlar ombori</h2><p>Tovarlar, narxlar va qoldiqni boshqaring.</p></div><div class="kp-inv-actions"><button type="button" class="btn-secondary" id="kpInvExport">CSV eksport</button><button type="button" class="btn-secondary" id="kpInvImportBtn">CSV import</button><input id="kpInvFile" type="file" accept=".csv,text/csv" hidden></div></div>
       <div class="kp-inv-stats"><div><small>Jami tovarlar</small><strong id="kpInvCount">0</strong></div><div><small>Jami qoldiq</small><strong id="kpInvUnits">0</strong></div><div><small>Ombor qiymati (xarid narxida)</small><strong id="kpInvValue">0</strong></div><div><small>Kam qolgan tovarlar</small><strong id="kpInvLow">0</strong></div></div>
@@ -19,9 +19,10 @@
       <label>Tovar nomi *<input id="kpInvName" required maxlength="120"></label><label>Shtrix-kod<input id="kpInvBarcode" maxlength="80"></label><label>Kategoriya<input id="kpInvCategory" maxlength="80"></label>
       <label>Xarid narxi *<input id="kpInvCost" type="number" min="0" step=".01" required></label><label>Sotish narxi *<input id="kpInvPrice" type="number" min="0" step=".01" required></label><label>Qoldiq *<input id="kpInvStock" type="number" min="0" step="1" required></label><label>Kam qoldi chegarasi<input id="kpInvMin" type="number" min="0" step="1" value="5"></label></div><div class="kp-inv-actions"><button class="btn-submit" type="submit" id="kpInvSave">Tovarni saqlash</button><button class="btn-secondary" type="button" id="kpInvCancel" hidden>Bekor qilish</button></div><p id="kpInvError" role="alert"></p></form>
       <div class="kp-inv-head"><h3>Tovarlar ro‘yxati</h3><input id="kpInvSearch" type="search" placeholder="Nom, shtrix-kod yoki kategoriya"></div><div class="table-wrap"><table class="kp-inv-table"><thead><tr><th>Tovar</th><th>Kategoriya</th><th>Xarid narxi</th><th>Sotish narxi</th><th>Qoldiq</th><th>Holat</th><th>Amallar</th></tr></thead><tbody id="kpInvRows"></tbody></table></div><p id="kpInvEmpty" class="kp-inv-empty">Hozircha tovar yo‘q.</p><p class="kp-inv-warning">Eslatma: ma’lumotlar localStorage’da saqlanadi; serverga yoki boshqa qurilmaga sinxronlanmaydi. CSV eksportdan muntazam foydalaning.</p>`;
-    const header=$('header',app); if(header) header.insertAdjacentElement('afterend',nav); else app.prepend(nav);
-    const stats=$('.stats-grid',app); if(stats) stats.insertAdjacentElement('afterend',panel); else app.append(panel);
-    $('#kpInvToggle').onclick=()=>{panel.hidden=!panel.hidden; if(!panel.hidden){load();render();panel.scrollIntoView({behavior:'smooth',block:'start'});} $('#kpInvToggle').textContent=panel.hidden?'📦 Ombor':'✕ Omborni yopish';};
+    const main=$('.kp-main',app) || app; main.append(panel);
+    load(); render();
+    window.addEventListener('kassapulse:view-changed', e => { if(e.detail==='inventory'){load();render();} });
+    window.addEventListener('kassapulse:inventory-updated', () => { load(); render(); });
     $('#kpInvForm').onsubmit=submit; $('#kpInvCancel').onclick=reset; $('#kpInvSearch').oninput=renderRows;
     $('#kpInvRows').onclick=actions; $('#kpInvExport').onclick=exportCSV; $('#kpInvImportBtn').onclick=()=>$('#kpInvFile').click(); $('#kpInvFile').onchange=importCSV;
   }
