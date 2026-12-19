@@ -6,7 +6,24 @@
   const fmt = n => new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:2}).format(Number(n)||0);
   const key = () => 'kassapulse_inventory_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
   let items = [], editId = null;
-  const load = () => { try { const v=JSON.parse(localStorage.getItem(key())||'[]'); items=Array.isArray(v)?v:[]; } catch { items=[]; } };
+  const load = () => {
+    try {
+      const k=key(), raw=localStorage.getItem(k);
+      if(raw===null && localStorage.getItem(k+'_demo_seeded')!=='1'){
+        const demo=[
+          {id:'kp-demo-001',name:'Coca-Cola 1.5L',barcode:'4780012345011',category:'Ichimliklar',cost:9000,price:12000,stock:24,min:5},
+          {id:'kp-demo-002',name:'Mineral suv 1L',barcode:'4780012345012',category:'Ichimliklar',cost:2500,price:4000,stock:40,min:8},
+          {id:'kp-demo-003',name:'Shakar 1 kg',barcode:'4780012345013',category:'Oziq-ovqat',cost:11000,price:14000,stock:18,min:5},
+          {id:'kp-demo-004',name:'Guruch 1 kg',barcode:'4780012345014',category:'Oziq-ovqat',cost:14000,price:18000,stock:12,min:5},
+          {id:'kp-demo-005',name:'Shokolad',barcode:'4780012345015',category:'Shirinliklar',cost:6000,price:8500,stock:3,min:5},
+          {id:'kp-demo-006',name:'Idish yuvish geli',barcode:'4780012345016',category:'Maishiy kimyo',cost:15000,price:20000,stock:9,min:3}
+        ];
+        localStorage.setItem(k,JSON.stringify(demo));
+        localStorage.setItem(k+'_demo_seeded','1');
+      }
+      const v=JSON.parse(localStorage.getItem(k)||'[]'); items=Array.isArray(v)?v:[];
+    } catch { items=[]; }
+  };
   const save = () => { try { localStorage.setItem(key(),JSON.stringify(items)); window.dispatchEvent(new Event('kassapulse:inventory-updated')); } catch { alert('Saqlash amalga oshmadi. Brauzer xotirasini tekshiring.'); } };
   const auditKey = () => 'kassapulse_inventory_audit_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
   function logMove(action,p,before,after,value){try{const k=auditKey(),a=JSON.parse(localStorage.getItem(k)||'[]');a.push({at:new Date().toISOString(),action,name:p.name,before,after,value:Number(value)||0});localStorage.setItem(k,JSON.stringify(a.slice(-2000)))}catch{}}
