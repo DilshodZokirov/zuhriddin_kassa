@@ -248,11 +248,28 @@ function saveUsers(users) {
 }
 
 function getTxKey(username) {
-    return `shop_tx_${username}`;
+    const slug = String(username || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_') || 'demo';
+    return `shop_tx_${slug}`;
 }
 
 function loadUserTransactions(username) {
-    return JSON.parse(localStorage.getItem(getTxKey(username))) || [];
+    const key = getTxKey(username);
+    let saved = localStorage.getItem(key);
+    // Migrate older data stored with the original, un-normalized username key.
+    const legacyKey = `shop_tx_${username}`;
+    if (saved === null && legacyKey !== key) {
+        const legacy = localStorage.getItem(legacyKey);
+        if (legacy !== null) {
+            saved = legacy;
+            localStorage.setItem(key, legacy);
+        }
+    }
+    try {
+        const list = JSON.parse(saved || 'null');
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];
+    }
 }
 
 function saveUserTransactions(username, list) {
