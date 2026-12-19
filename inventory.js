@@ -30,13 +30,18 @@
     ' ta tovar import qilindi.':' товаров импортировано.'
   };
   function translateInventory(){
-    if(!isRu()) return;
     const root=$('#kpInventoryPanel'); if(!root)return;
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-    nodes.forEach(n=>{const raw=n.nodeValue, trimmed=raw.trim();if(invDict[trimmed])n.nodeValue=raw.replace(trimmed,invDict[trimmed]);});
-    root.querySelectorAll('input[placeholder]').forEach(el=>{if(invDict[el.placeholder])el.placeholder=invDict[el.placeholder]});
-    root.querySelectorAll('option').forEach(el=>{if(invDict[el.textContent])el.textContent=invDict[el.textContent]});
+    const translate = value => {
+      const dict = isRu() ? invDict : Object.fromEntries(Object.entries(invDict).map(([a,b])=>[b,a]));
+      const trimmed=String(value).trim();
+      if(dict[trimmed]) return String(value).replace(trimmed,dict[trimmed]);
+      return String(value).replace(/Tovar topilmadi\. Ombor bo‘limida tovar qo‘shing\./g, tr('Tovar topilmadi. Ombor bo‘limida tovar qo‘shing.','Товар не найден. Добавьте товар в разделе «Склад».'));
+    };
+    nodes.forEach(n=>{n.nodeValue=translate(n.nodeValue)});
+    root.querySelectorAll('input[placeholder]').forEach(el=>{el.placeholder=translate(el.placeholder)});
+    root.querySelectorAll('option').forEach(el=>{el.textContent=translate(el.textContent)});
     const formTitle=$('#kpInvFormTitle');if(formTitle&&formTitle.textContent==='Tovarni tahrirlash')formTitle.textContent=invDict['Tovarni tahrirlash'];
     const save=$('#kpInvSave');if(save&&save.textContent==='Tovarni saqlash')save.textContent=invDict['Tovarni saqlash'];
   }
