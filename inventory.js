@@ -7,7 +7,9 @@
   const key = () => 'kassapulse_inventory_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
   let items = [], editId = null;
   const load = () => { try { const v=JSON.parse(localStorage.getItem(key())||'[]'); items=Array.isArray(v)?v:[]; } catch { items=[]; } };
-  const save = () => { try { localStorage.setItem(key(),JSON.stringify(items)); } catch { alert('Saqlash amalga oshmadi. Brauzer xotirasini tekshiring.'); } };
+  const save = () => { try { localStorage.setItem(key(),JSON.stringify(items)); window.dispatchEvent(new Event('kassapulse:inventory-updated')); } catch { alert('Saqlash amalga oshmadi. Brauzer xotirasini tekshiring.'); } };
+  const auditKey = () => 'kassapulse_inventory_audit_v1_' + ((localStorage.getItem('shop_current_user') || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'_') || 'demo');
+  function logMove(action,p,before,after,value){try{const k=auditKey(),a=JSON.parse(localStorage.getItem(k)||'[]');a.push({at:new Date().toISOString(),action,name:p.name,before,after,value:Number(value)||0});localStorage.setItem(k,JSON.stringify(a.slice(-2000)))}catch{}}
   function init(){
     const app=$('#appScreen'); if(!app || $('#kpInventoryPanel')) return;
     const nav=null;
@@ -30,13 +32,13 @@
     if(!name||![cost,price,stock,min].every(Number.isFinite)||cost<0||price<0||stock<0||min<0||!Number.isInteger(stock)||!Number.isInteger(min)){err.textContent='Narxlar manfiy bo‘lmasin, qoldiq va chegara butun son bo‘lsin.';return;}
     if(items.some(p=>p.barcode&&barcode&&p.barcode.toLowerCase()===barcode.toLowerCase()&&p.id!==editId)){err.textContent='Bu shtrix-kod allaqachon mavjud.';return;}
     const p={id:editId||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now())),name,barcode,category:$('#kpInvCategory').value.trim(),cost,price,stock,min};
-    items=editId?items.map(x=>x.id===editId?p:x):[...items,p];save();reset();render();
+    const previous=editId?items.find(x=>x.id===editId):null;items=editId?items.map(x=>x.id===editId?p:x):[...items,p];save();logMove(editId?'edit':'add',p,previous?previous.stock:0,p.stock,p.cost*p.stock);window.dispatchEvent(new Event('kassapulse:inventory-updated'));reset();render();
   }
   function reset(){editId=null;$('#kpInvForm').reset();$('#kpInvMin').value=5;$('#kpInvFormTitle').textContent='Yangi tovar qo‘shish';$('#kpInvSave').textContent='Tovarni saqlash';$('#kpInvCancel').hidden=true;$('#kpInvError').textContent='';}
   function actions(e){const b=e.target.closest('button[data-action]');if(!b)return;const p=items.find(x=>x.id===b.dataset.id);if(!p)return;
     if(b.dataset.action==='edit'){editId=p.id;$('#kpInvName').value=p.name;$('#kpInvBarcode').value=p.barcode||'';$('#kpInvCategory').value=p.category||'';$('#kpInvCost').value=p.cost;$('#kpInvPrice').value=p.price;$('#kpInvStock').value=p.stock;$('#kpInvMin').value=p.min||0;$('#kpInvFormTitle').textContent='Tovarni tahrirlash';$('#kpInvSave').textContent='O‘zgarishni saqlash';$('#kpInvCancel').hidden=false;$('#kpInvForm').scrollIntoView({behavior:'smooth'});}
-    if(b.dataset.action==='delete'&&confirm('“'+p.name+'” tovarini o‘chirasizmi?')){items=items.filter(x=>x.id!==p.id);save();render();}
-    if(b.dataset.action==='stock'){const v=prompt('Yangi qoldiq:',String(p.stock));if(v===null)return;const n=Number(v);if(!Number.isInteger(n)||n<0){alert('Qoldiq 0 yoki undan katta butun son bo‘lishi kerak.');return;}p.stock=n;save();render();}
+    if(b.dataset.action==='delete'&&confirm('“'+p.name+'” tovarini o‘chirasizmi?')){logMove('delete',p,p.stock,0,p.cost*p.stock);items=items.filter(x=>x.id!==p.id);save();window.dispatchEvent(new Event('kassapulse:inventory-updated'));render();}
+    if(b.dataset.action==='stock'){const v=prompt('Yangi qoldiq:',String(p.stock));if(v===null)return;const n=Number(v);if(!Number.isInteger(n)||n<0){alert('Qoldiq 0 yoki undan katta butun son bo‘lishi kerak.');return;}const before=p.stock;p.stock=n;logMove('stock',p,before,n,p.cost*n);save();window.dispatchEvent(new Event('kassapulse:inventory-updated'));render();}
   }
   function render(){ $('#kpInvCount').textContent=items.length;$('#kpInvUnits').textContent=fmt(items.reduce((s,p)=>s+p.stock,0));$('#kpInvValue').textContent=fmt(items.reduce((s,p)=>s+p.stock*p.cost,0))+' so‘m';$('#kpInvLow').textContent=items.filter(p=>p.stock<=(p.min||0)).length;renderRows(); }
   function renderRows(){const q=($('#kpInvSearch')?.value||'').trim().toLowerCase(), list=items.filter(p=>[p.name,p.barcode,p.category].some(v=>String(v||'').toLowerCase().includes(q)));
@@ -48,7 +50,7 @@
     const parse=line=>{const a=[];let s='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&q){s+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){a.push(s);s='';}else s+=c;}a.push(s);return a;};
     const heads=parse(lines[0]).map(x=>x.trim().toLowerCase());if(!['name','cost','price','stock'].every(k=>heads.includes(k))){alert('CSV ustunlari: name,cost,price,stock bo‘lishi shart.');return;}
     const incoming=[];for(const line of lines.slice(1)){const v=parse(line),o={};heads.forEach((h,i)=>o[h]=v[i]??'');const cost=Number(o.cost),price=Number(o.price),stock=Number(o.stock),min=Number(o.min||0);if(!o.name?.trim()||![cost,price,stock,min].every(Number.isFinite)||cost<0||price<0||stock<0||min<0||!Number.isInteger(stock)||!Number.isInteger(min))continue;incoming.push({id:(crypto.randomUUID&&crypto.randomUUID())||String(Date.now()+incoming.length),name:o.name.trim(),barcode:(o.barcode||'').trim(),category:(o.category||'').trim(),cost,price,stock,min});}
-    if(!incoming.length){alert('Yaroqli tovar topilmadi.');return;}if(!confirm(incoming.length+' ta tovar import qilinsinmi?'))return;const map=new Map(items.filter(p=>p.barcode).map(p=>[p.barcode.toLowerCase(),p]));incoming.forEach(p=>{const old=p.barcode?map.get(p.barcode.toLowerCase()):null;if(old)Object.assign(old,p,{id:old.id});else items.push(p);});save();render();alert(incoming.length+' ta tovar import qilindi.');
+    if(!incoming.length){alert('Yaroqli tovar topilmadi.');return;}if(!confirm(incoming.length+' ta tovar import qilinsinmi?'))return;const map=new Map(items.filter(p=>p.barcode).map(p=>[p.barcode.toLowerCase(),p]));incoming.forEach(p=>{const old=p.barcode?map.get(p.barcode.toLowerCase()):null;if(old){const before=old.stock;Object.assign(old,p,{id:old.id});logMove('import',old,before,old.stock,old.cost*old.stock)}else{items.push(p);logMove('import',p,0,p.stock,p.cost*p.stock)}});save();window.dispatchEvent(new Event('kassapulse:inventory-updated'));render();alert(incoming.length+' ta tovar import qilindi.');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
