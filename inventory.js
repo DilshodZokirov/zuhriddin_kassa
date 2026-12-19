@@ -9,7 +9,7 @@
   const load = () => {
     try {
       const k=key(), raw=localStorage.getItem(k);
-      if(raw===null && localStorage.getItem(k+'_demo_seeded')!=='1'){
+      if((raw===null || (Array.isArray(JSON.parse(raw||'null')) && JSON.parse(raw||'null').length===0)) && localStorage.getItem(k+'_demo_seeded')!=='1'){
         const demo=[
           {id:'kp-demo-001',name:'Coca-Cola 1.5L',barcode:'4780012345011',category:'Ichimliklar',cost:9000,price:12000,stock:24,min:5},
           {id:'kp-demo-002',name:'Mineral suv 1L',barcode:'4780012345012',category:'Ichimliklar',cost:2500,price:4000,stock:40,min:8},
