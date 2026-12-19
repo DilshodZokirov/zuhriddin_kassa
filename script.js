@@ -296,7 +296,7 @@ function loginAs(username) {
 function showScreen() {
     if (currentUser && users[currentUser]) {
         authScreen.style.display = 'none';
-        appScreen.style.display = 'block';
+        appScreen.style.display = 'flex';
         currentShopLabel.textContent = `${users[currentUser].shopName} (@${currentUser})`;
     } else {
         currentUser = null;
