@@ -188,6 +188,49 @@ function getDemoTransactions() {
     ];
 }
 
+function seedKassaPulseDefaults(username) {
+    const slug = String(username || 'demo').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_') || 'demo';
+    const inventoryKey = 'kassapulse_inventory_v1_' + slug;
+    const customerKey = 'kassapulse_customers_v1_' + slug;
+    const txKey = 'shop_tx_' + slug;
+    const readList = (key) => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } };
+    const demoProducts = [
+        {id:'kp-demo-001',name:'Coca-Cola 1.5L',barcode:'4780012345011',category:'Ichimliklar',cost:9000,price:12000,stock:24,min:5},
+        {id:'kp-demo-002',name:'Mineral suv 1L',barcode:'4780012345012',category:'Ichimliklar',cost:2500,price:4000,stock:40,min:8},
+        {id:'kp-demo-003',name:'Shakar 1 kg',barcode:'4780012345013',category:'Oziq-ovqat',cost:11000,price:14000,stock:18,min:5},
+        {id:'kp-demo-004',name:'Guruch 1 kg',barcode:'4780012345014',category:'Oziq-ovqat',cost:14000,price:18000,stock:12,min:5},
+        {id:'kp-demo-005',name:'Shokolad',barcode:'4780012345015',category:'Shirinliklar',cost:6000,price:8500,stock:3,min:5},
+        {id:'kp-demo-006',name:'Idish yuvish geli',barcode:'4780012345016',category:'Maishiy kimyo',cost:15000,price:20000,stock:9,min:3}
+    ];
+    if (localStorage.getItem(inventoryKey + '_demo_seeded_v2') !== '1') {
+        const items = readList(inventoryKey);
+        const known = new Set(items.map(p => String(p.id || '')).concat(items.map(p => String(p.name || '').toLowerCase())));
+        demoProducts.forEach(p => { if (!known.has(String(p.id)) && !known.has(p.name.toLowerCase())) items.push({...p}); });
+        localStorage.setItem(inventoryKey, JSON.stringify(items));
+        localStorage.setItem(inventoryKey + '_demo_seeded_v2', '1');
+    }
+    const demoCustomers = [
+        {id:'kp-demo-customer-1',name:'Aziz Karimov',phone:'+998 90 123 45 67',debt:150000},
+        {id:'kp-demo-customer-2',name:'Malika Savdo',phone:'+998 91 234 56 78',debt:75000},
+        {id:'kp-demo-customer-3',name:'Naqd xaridor',phone:'',debt:0}
+    ];
+    if (localStorage.getItem(customerKey + '_demo_seeded_v2') !== '1') {
+        const customers = readList(customerKey);
+        const known = new Set(customers.map(c => String(c.id || '')).concat(customers.map(c => String(c.name || '').toLowerCase())));
+        demoCustomers.forEach(c => { if (!known.has(String(c.id)) && !known.has(c.name.toLowerCase())) customers.push({...c}); });
+        localStorage.setItem(customerKey, JSON.stringify(customers));
+        localStorage.setItem(customerKey + '_demo_seeded_v2', '1');
+    }
+    if (localStorage.getItem(txKey + '_demo_seeded_v2') !== '1') {
+        const transactions = readList(txKey);
+        if (transactions.length === 0) {
+            const demo = getDemoTransactions().map((t, i) => ({...t, id:'kp-demo-tx-' + (i + 1), desc:t.desc || (t.type === 'income' ? 'Demo: do‘kon tushumi' : 'Demo: mahsulot xaridi')}));
+            localStorage.setItem(txKey, JSON.stringify(demo));
+        }
+        localStorage.setItem(txKey + '_demo_seeded_v2', '1');
+    }
+}
+
 function getUsers() {
     const saved = JSON.parse(localStorage.getItem('shop_users')) || {};
     if (!saved.demo) {
@@ -288,9 +331,11 @@ appThemeBtn.addEventListener('click', toggleTheme);
 function loginAs(username) {
     currentUser = username;
     localStorage.setItem('shop_current_user', username);
+    seedKassaPulseDefaults(username);
     transactions = loadUserTransactions(username);
     showScreen();
     render();
+    window.dispatchEvent(new CustomEvent('kassapulse:user-changed', { detail: username }));
 }
 
 function showScreen() {
