@@ -10,7 +10,7 @@ const read=(k,f=[])=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}
 const money=n=>new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:0}).format(Number(n)||0)+' so‘m';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let view='dashboard',cart=[];
-function showView(v){view=v;document.querySelectorAll('[data-view-section]').forEach(e=>e.hidden=e.dataset.viewSection!==v);document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===v));window.dispatchEvent(new CustomEvent('kassapulse:view-changed',{detail:v}));if(v==='pos'){products();cartRender();customerSelect()}if(v==='customers')customers();if(v==='reports')reports();if(v==='settings')settings();}
+function showView(v){seedDemoCustomers();view=v;document.querySelectorAll('[data-view-section]').forEach(e=>e.hidden=e.dataset.viewSection!==v);document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===v));window.dispatchEvent(new CustomEvent('kassapulse:view-changed',{detail:v}));if(v==='pos'){products();cartRender();customerSelect()}if(v==='customers')customers();if(v==='reports')reports();if(v==='settings')settings();}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 $('#kpSidebarLogout').addEventListener('click',()=>$('#logoutBtn').click());
 function inventory(){return read(invKey(),[]).filter(p=>p&&p.id)}
@@ -23,8 +23,9 @@ $('#kpPosCart').addEventListener('click',e=>{const b=e.target.closest('[data-car
 $('#kpPosClear').addEventListener('click',()=>{cart=[];cartRender()});
 function seedDemoCustomers(){
  const k=custKey();
- if(localStorage.getItem(k)!==null)return;
- const now=Date.now();
+ let existing=[];try{existing=JSON.parse(localStorage.getItem(k)||'[]')}catch{}
+ if(Array.isArray(existing)&&existing.length>0)return;
+ if(localStorage.getItem(k+'_demo_seeded')==='1')return;
  const sample=[
   {id:'kp-demo-customer-1',name:'Aziz Karimov',phone:'+998 90 123 45 67',debt:150000},
   {id:'kp-demo-customer-2',name:'Malika Savdo',phone:'+998 91 234 56 78',debt:75000},
