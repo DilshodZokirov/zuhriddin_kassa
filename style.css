@@ -661,3 +661,7 @@ th {
 #kpFullReports table{min-width:560px}
 #kpInventoryStat .stat-value{overflow-wrap:anywhere}
 @media(max-width:850px){.kp-analytics-grid{grid-template-columns:1fr}}
+
+/* 3D monthly sales/profit charts on dashboard and reports */
+.kp-report-chart canvas{display:block;width:100%;max-width:100%;height:250px}
+.kp-report-chart h3{font-size:15px;margin:0 0 14px}
