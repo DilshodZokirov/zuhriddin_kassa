@@ -21,6 +21,18 @@ $('#kpPosProducts').addEventListener('click',e=>{const b=e.target.closest('[data
 function cartRender(){if(!$('#kpPosCart'))return;$('#kpPosCart').innerHTML=cart.map(x=>'<div class="kp-cart-row"><div><strong>'+esc(x.name)+'</strong><small>'+money(x.price)+' × '+x.qty+'</small></div><div class="kp-cart-controls"><button data-cart="minus" data-id="'+esc(x.id)+'">−</button><b>'+x.qty+'</b><button data-cart="plus" data-id="'+esc(x.id)+'">+</button><button data-cart="remove" data-id="'+esc(x.id)+'">×</button></div></div>').join('')||'<p class="kp-empty">Savatcha bo‘sh.</p>';$('#kpPosTotal').textContent=money(cart.reduce((s,x)=>s+x.price*x.qty,0))}
 $('#kpPosCart').addEventListener('click',e=>{const b=e.target.closest('[data-cart]');if(!b)return;const c=cart.find(x=>String(x.id)===b.dataset.id);if(!c)return;if(b.dataset.cart==='minus'){c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c)}if(b.dataset.cart==='remove')cart=cart.filter(x=>x!==c);if(b.dataset.cart==='plus'){const p=inventory().find(x=>String(x.id)===String(c.id));if(p&&c.qty<p.stock)c.qty++}cartRender()});
 $('#kpPosClear').addEventListener('click',()=>{cart=[];cartRender()});
+function seedDemoCustomers(){
+ const k=custKey();
+ if(localStorage.getItem(k)!==null)return;
+ const now=Date.now();
+ const sample=[
+  {id:'kp-demo-customer-1',name:'Aziz Karimov',phone:'+998 90 123 45 67',debt:150000},
+  {id:'kp-demo-customer-2',name:'Malika Savdo',phone:'+998 91 234 56 78',debt:75000},
+  {id:'kp-demo-customer-3',name:'Naqd xaridor',phone:'',debt:0}
+ ];
+ localStorage.setItem(k,JSON.stringify(sample));
+ localStorage.setItem(k+'_demo_seeded','1');
+}
 function customerSelect(){const old=$('#kpPosCustomer').value;$('#kpPosCustomer').innerHTML='<option value="">Oddiy xaridor</option>'+read(custKey(),[]).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');$('#kpPosCustomer').value=old}
 $('#kpPosCheckout').addEventListener('click',()=>{const m=$('#kpPosMessage');if(!cart.length){m.textContent='Savatchaga tovar qo‘shing.';return}const a=inventory();for(const c of cart){const p=a.find(x=>String(x.id)===String(c.id));if(!p||p.stock<c.qty){m.textContent='Qoldiq yetarli emas: '+c.name;return}}const total=cart.reduce((s,x)=>s+x.price*x.qty,0);cart.forEach(c=>{a.find(p=>String(p.id)===String(c.id)).stock-=c.qty});inventorySave(a);const tx=read(txKey(),[]);tx.push({id:Date.now(),type:'income',amount:total,date:new Date().toISOString().slice(0,10),desc:'POS: '+cart.map(c=>c.name+' × '+c.qty).join(', '),customerId:$('#kpPosCustomer').value||null});localStorage.setItem(txKey(),JSON.stringify(tx));cart=[];cartRender();products();m.textContent='Sotuv saqlandi: '+money(total);window.dispatchEvent(new Event('kassapulse:transactions-updated'));reports()});
 $('#kpCustomerForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#kpCustomerName').value.trim();if(!name)return;const a=read(custKey(),[]);a.push({id:Date.now(),name,phone:$('#kpCustomerPhone').value.trim(),debt:Math.max(0,Number($('#kpCustomerDebt').value)||0)});localStorage.setItem(custKey(),JSON.stringify(a));e.target.reset();$('#kpCustomerDebt').value=0;customers();customerSelect()});
@@ -79,5 +91,5 @@ function downloadReport(kind){
 }
 window.addEventListener('kassapulse:transactions-updated',analytics);window.addEventListener('kassapulse:inventory-updated',analytics);window.addEventListener('kassapulse:view-changed',e=>{if(e.detail==='reports')analytics()});window.addEventListener('resize',()=>{if($('#kpDashboardCharts'))analytics()});document.querySelectorAll('.lang-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(analytics,0)));$('#displayCurrency')?.addEventListener('change',()=>setTimeout(analytics,0));$('#usdRate')?.addEventListener('input',()=>setTimeout(analytics,0));
 
-settings();setupAnalytics();showView('dashboard');analytics();
+seedDemoCustomers();settings();setupAnalytics();showView('dashboard');analytics();
 })();
