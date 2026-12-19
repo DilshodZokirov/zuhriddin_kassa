@@ -33,8 +33,7 @@ function settings(){const users=read('shop_users',{});const u=user();$('#kpSideb
 window.addEventListener('kassapulse:transactions-updated',()=>{if(view==='reports')reports()});window.addEventListener('kassapulse:inventory-updated',()=>{if(view==='pos')products();if(view==='reports')reports()});
 
 function tr(uz,ru){return (localStorage.getItem('shop_lang')||'ru')==='uz'?uz:ru}
-function reportMoney(n){const usd=(localStorage.getItem('shop_currency')||'UZS')==='USD',rate=Math.max(1,Number(localStorage.getItem('shop_usd_rate'))||12800),v=Number(n)||0;return new Intl.NumberFormat(langReport()==='uz'?'uz-UZ':'ru-RU',{maximumFractionDigits:usd?2:0}).format(usd?v/rate:v)+(usd?' 
-})();:(langReport()==='uz'?' so‘m':' сум'))}
+function reportMoney(n){const usd=(localStorage.getItem('shop_currency')||'UZS')==='USD',rate=Math.max(1,Number(localStorage.getItem('shop_usd_rate'))||12800),v=Number(n)||0;return new Intl.NumberFormat(langReport()==='uz'?'uz-UZ':'ru-RU',{maximumFractionDigits:usd?2:0}).format(usd?v/rate:v)+(usd?' $':(langReport()==='uz'?' so‘m':' сум'))}
 function langReport(){return localStorage.getItem('shop_lang')==='uz'?'uz':'ru'}
 function auditKey(){return 'kassapulse_inventory_audit_v1_'+slug()}
 function inventoryAudit(){return read(auditKey(),[])}
