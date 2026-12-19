@@ -8,6 +8,29 @@ const custKey=()=>'kassapulse_customers_v1_'+slug();
 const txKey=()=>'shop_tx_'+slug();
 const read=(k,f=[])=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}};
 const money=n=>new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:0}).format(Number(n)||0)+' so‘m';
+
+const pairs = [
+['Do‘kon boshqaruvi','Управление магазином'],['Bosh sahifa','Главная'],['Kassa / POS','Касса / POS'],['Ombor','Склад'],['Mijozlar','Клиенты'],['Moliya','Финансы'],['Hisobotlar','Отчёты'],['Sozlamalar','Настройки'],['Chiqish','Выйти'],
+['Savatchaga tovar qo‘shing va sotuvni rasmiylashtiring.','Добавляйте товары в корзину и оформляйте продажу.'],['Tovar qidirish yoki shtrix-kod','Поиск товара или штрихкода'],['Tovar nomi yoki shtrix-kod...','Название товара или штрихкод...'],['Savatcha','Корзина'],['Tozalash','Очистить'],['Jami','Итого'],['Mijoz (ixtiyoriy)','Клиент (необязательно)'],['Oddiy xaridor','Обычный покупатель'],['Sotuvni yakunlash','Завершить продажу'],['Tovar topilmadi. Ombor bo‘limida tovar qo‘shing.','Товар не найден. Добавьте товар в разделе «Склад».'],['Savatcha bo‘sh.','Корзина пуста.'],['Qoldiq:','Остаток:'],['Savatchaga tovar qo‘shing.','Добавьте товар в корзину.'],['Qoldiq yetarli emas:','Недостаточно остатка:'],['Sotuv saqlandi:','Продажа сохранена:'],
+['Mijozlar va qarzdorlikni boshqaring.','Управляйте клиентами и задолженностью.'],['Ism','Имя'],['Telefon','Телефон'],['Qarz (so‘m)','Долг (сум)'],['Mijozni saqlash','Сохранить клиента'],['Qarz','Долг'],['Amal','Действие'],['Hozircha mijoz yo‘q.','Пока нет клиентов.'],[' ta mijoz · qarz ',' клиентов · долг '],['O‘chirish','Удалить'],
+['Joriy akkauntdagi operatsiyalar.','Операции текущего аккаунта.'],['Jami tushum','Общий доход'],['Jami xarajat','Общие расходы'],['Farq','Разница'],['Ombor qiymati','Стоимость склада'],['Oxirgi operatsiyalar','Последние операции'],['Sana','Дата'],['Tavsif','Описание'],['Turi','Тип'],['Summa','Сумма'],['Tushum','Доход'],['Xarajat','Расход'],
+['Foydalanuvchi va zaxira nusxa.','Пользователь и резервная копия.'],['Ma’lumotlar faqat shu brauzerda saqlanadi.','Данные хранятся только в этом браузере.'],['JSON zaxira nusxa yuklab olish','Скачать резервную копию JSON'],['Zaxirani tiklash','Восстановить резервную копию'],['Foydalanuvchi','Пользователь'],['POS:','POS:']
+];
+function translateWorkspace(){
+ const ru=(localStorage.getItem('shop_lang')||'ru')!=='uz';
+ const dict=new Map();pairs.forEach(([uz,rr])=>{dict.set(uz,ru?rr:uz);dict.set(rr,ru?rr:uz)});
+ const root=document.querySelector('#appScreen');if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(n=>{let v=n.nodeValue;for(const [uz,rr] of pairs){const from=ru?uz:rr,to=ru?rr:uz;if(v.includes(from))v=v.split(from).join(to)}n.nodeValue=v});
+ root.querySelectorAll('input[placeholder]').forEach(el=>{for(const [uz,rr] of pairs){const from=ru?uz:rr,to=ru?rr:uz;if(el.placeholder.includes(from))el.placeholder=el.placeholder.split(from).join(to)}});
+ root.querySelectorAll('button[data-view]').forEach(el=>{const icon=el.textContent.trim().slice(0,1);});
+}
+window.addEventListener('kassapulse:language-changed',translateWorkspace);
+window.addEventListener('kassapulse:view-changed',translateWorkspace);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',translateWorkspace);else translateWorkspace();
+const translationObserver=new MutationObserver(()=>translateWorkspace());
+if(document.querySelector('#appScreen'))translationObserver.observe(document.querySelector('#appScreen'),{subtree:true,childList:true,characterData:true});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let view='dashboard',cart=[];
 function showView(v){seedDemoCustomers();view=v;document.querySelectorAll('[data-view-section]').forEach(e=>e.hidden=e.dataset.viewSection!==v);document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===v));window.dispatchEvent(new CustomEvent('kassapulse:view-changed',{detail:v}));if(v==='pos'){products();cartRender();customerSelect()}if(v==='customers')customers();if(v==='reports')reports();if(v==='settings')settings();}
